@@ -50,10 +50,14 @@ The prompt has no defined progression from autonomous work to asking for help. W
 
 **What to look for:** Explicit thresholds that trigger user questions (e.g., "after 3 failed attempts, STOP and ask").
 
+On frontier-tier models, ask whether each prompt-level ask-first threshold or mandatory checkpoint has been tested removed; one vendor reports such wording pulls the model toward stopping early (suggestive; vendor opinion on its own model; see `references/agent-engineering-landscape-2026-12.md`). Structural pauses for irreversible actions are not part of this question (`harness-architecture.md` 1.5).
+
 ### 2.3 Implicit Gates
 Decision points are implied rather than explicit. The agent must infer when to stop, when to ask, when to proceed. This leads to inconsistent behavior across runs.
 
 **What to look for:** Explicit "STOP" instructions at decision points. "If X, STOP and ask. If Y, proceed silently."
+
+On frontier-tier models, ask whether each prompt-level ask-first threshold or mandatory checkpoint has been tested removed; one vendor reports such wording pulls the model toward stopping early (suggestive; vendor opinion on its own model; see `references/agent-engineering-landscape-2026-12.md`). Structural pauses for irreversible actions are not part of this question (`harness-architecture.md` 1.5).
 
 ### 2.4 Conflicting Instructions
 The prompt says both "be concise" and "be thorough" (or similar contradictions) without specifying which takes priority in which context.

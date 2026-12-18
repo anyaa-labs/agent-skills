@@ -1,5 +1,152 @@
 # Changelog
 
+## [0.10.0] — 2026-12-18
+
+A research release and a second skill. A primary-source sweep covering 2026-09-08 to
+2026-12-18 updated `agent-architect`, and a separate sweep of evaluation methodology is
+the basis of a new skill, `eval-architect`. Every claim tracks a dated, linked finding in
+a reference file; where a reference labels a result `suggestive` or `single-result`, the
+checklist or playbook writes it as a question to ask.
+
+### Added — `eval-architect`, a skill that designs and builds eval systems
+
+`agent-architect` could score the absence of evals. It could not design a dataset, a
+grader, or an improvement loop. `eval-architect` does, for any AI task (agents, RAG,
+extraction and classification, generation, voice and multimodal, fine-tuned models), and
+it is independent: either skill works without the other.
+
+- **Four modes.** DESIGN produces an eval plan from observed failures. BUILD writes the
+  dataset, graders, runner, baseline and CI gate into the repository in the stack already
+  there. AUDIT scores an existing eval system on 8 dimensions and persists the result for
+  same-branch trends. CLIMB runs an improvement loop with a ledger and a holdout read only
+  at agreed checkpoints.
+- **One rule every mode reports against.** A score is evidence only when it measures a
+  failure somebody observed, its grader agrees with a human on cases the grader has not
+  seen, and whatever is being improved never saw the cases it is scored on.
+- **Eight playbooks** under `eval-architect/playbooks/`: error analysis, dataset design,
+  grader design, statistics, agent evals, hill climbing, production evals, evals for
+  training. Each has the same nine sections, including "Where sources disagree" (both
+  sides, then this skill's default and why) and "Not sourced" (the gaps, so a missing rule
+  is stated and the number is derived from the user's decision instead of invented).
+- **BUILD never fabricates a label and never reads the holdout to make a design choice.**
+  It generates inputs and drafts rubrics; a judge with no human-labelled calibration is
+  marked uncalibrated and gates nothing.
+- **Reference:** `eval-architect/references/eval-methodology-2026-12.md`, 76 primary pages.
+- **Tests:** `tests/eval_architect_contract.test.mjs` pins the playbook set, section order,
+  audit-finding ID namespaces, and the playbook and dimension counts `SKILL.md` claims.
+  The model-name guard now also covers the playbooks.
+
+### Fixed — advice `agent-architect` was giving that the sweep contradicts or has overtaken
+
+- **"Every harness component expires at the next model release" was wrong in both
+  directions.** The sweep found no source saying harness engineering matters less in
+  general. It found workflow scaffolding being removed on frontier-tier models, one paper
+  in which a minimal harness beat first-party harnesses on frontier-tier models and lost
+  to them on lower-tier ones (single paper, not replicated), and no report of anyone
+  removing permissions, sandboxing, budgets, durable state or independent verification
+  for a stronger model. Pattern 8 is now **The Harness Re-Test Date**, the Core Thesis of
+  `references/harness-engineering.md` describes two layers that age differently, and
+  `model-awareness.md` 2.2 asks when each compensating scaffold was last tested removed
+  on the model now deployed. It is a question, not a defect, and it never recommends
+  deletion for a system that also runs a lower-tier fallback.
+- **"Context resets beat compaction" outlived its evidence.** Three studies agree that
+  summary compaction is lossy and fails by distorting task state, and a reset that
+  restarts from a prose summary inherits the loss. Principle 6, Pattern 4, and
+  `context-management.md` 1.4 and 2.6 now prefer structured handoff state plus a
+  searchable full record, and treat the need for a hard reset as model-dependent.
+- **A turn cap was listed as a stop condition without asking where it is enforced.**
+  Runtime defaults for turn and spend limits can be unbounded, and a cap stated to the
+  model in prose has been observed running past its limit. `harness-architecture.md` 1.8
+  and Pattern 30 now require the cap to be a hard runtime parameter, set explicitly, with
+  headroom in the cost ceiling for in-flight subagents.
+- **"A prompt instruction is not conflict resolution" was too absolute.** One vendor's
+  simulations found written conventions helped measurably, and that conventions without
+  claim expiry stalled when the owning agent went silent. `multi-agent.md` 1.5 and
+  Pattern 35 now say that, and name claim expiry as the sharper check.
+- **"Cross-model agreement is a stronger signal" is now a question.** A fresh-context
+  verifier beat the builder's own tests in one pre-registered study, while a verifier
+  from a different provider did not improve detection. `eval-infrastructure.md` 3.3 asks
+  whether the evaluator is independent in context and criteria, and whether changing the
+  grader changes the conclusion.
+- **The Model Upgrade Check asked "absorbable?" and accepted a guess.** It now records the
+  model each scaffold was last tested on, the result, and the direction.
+
+### Added — to `agent-architect`
+
+- **Three cognitive patterns (38 → 41):** 39 **The Verifier Is the Loop**, 40
+  **Compaction Is a Lossy Migration**, 41 **Train Last, Own the Exit**.
+- **Eight checklist findings:** `harness-architecture.md` 2.9 (loop verifier never
+  examined for specificity, independence or gaming); `context-management.md` 2.11
+  (summary compaction with no searchable record or continuation test); `multi-agent.md`
+  2.13 (coordination left to self-organisation); `security.md` 2.10 (approval allow-rules
+  can be steered, persisted or bypassed) and 2.11 (agent traces stored or shared without
+  secret redaction); `model-awareness.md` 2.3 (tuned or distilled model with no
+  base-retirement plan) and 2.4 (training chosen before an eval, a prompt baseline and a
+  retrieval test); `eval-infrastructure.md` 2.13 (training data mined from traces with no
+  held-out partition or grader test).
+- **Train versus prompt** is now a DESIGN topic. The sweep found hosted tuning surfaces
+  churning, not closing: at least one major provider closed self-serve tuning in the
+  window while others expanded theirs. The guidance is therefore about owning the exit: keep data,
+  splits and graders portable, and plan for the base model's retirement.
+- **Hand-off to `eval-architect`.** `eval-infrastructure.md` keeps every audit item and
+  gains a note: when the dimension scores 4 or below, a judge has never been calibrated,
+  or the user asks how to design or improve evals, recommend `eval-architect` and stop at
+  the finding.
+- **References:** `agent-engineering-landscape-2026-12.md` (three sweeps, 168 primary
+  pages, with the conflicts between sweeps recorded side by side), `model-training-2026-12.md`
+  (44 pages), and `model-landscape-2026-12.md` (a per-family delta).
+
+### Changed — model profiles
+
+- **All 20 family profiles re-researched** against provider-owned pages and re-dated
+  2026-12-18. They had passed the 90-day staleness line. Gaps a pass did not re-open keep
+  their earlier date inside the profile and say so.
+- **Five families added (20 → 25):** Tencent Hy, Xiaomi MiMo, Liquid AI LFM, Baidu ERNIE,
+  ByteDance Doubao Seed. The ERNIE profile rests on official model cards and repository
+  because the hosted-API documentation could not be opened; the profile says so.
+- **Routing table.** New ID prefixes added across families. One was a live defect: the
+  newest hosted Qwen generation matched no Qwen route, so a system running it fell into
+  the Unknown Model Protocol and skipped every model-specific check. The index now also
+  says to match case-insensitively and to route a resold model by the model, not the
+  reseller.
+
+### Fixed — the upgrade path could not deliver a new skill
+
+`bin/do-upgrade` pulled new code and never re-ran `setup`, which is the only thing that
+links a skill into the agent's skills folders. A release that added a skill directory
+delivered its files and left it unregistered. The script now re-runs `setup` after a
+successful pull and prints `SKILLS_REGISTERED=` (or `SETUP_FAILED`); both skills'
+preambles read it.
+
+### Verification, and what it found
+
+The research agents' fetch tool returns an extraction of each page, not the page text,
+so every quoted number is second-hand. Independent passes re-opened the cited pages
+without being told what to expect.
+
+- **Eval playbooks.** About 170 claims checked across the eight playbooks: about 150
+  confirmed, 9 mismatched, 3 cited to the wrong document, 6 not found on the cited page.
+  None was invented from nothing; each was a real fact bent in transcription (a year off,
+  "can be as low as" turned into "often", a hypothetical submission cap reported as a
+  tested one). All were corrected in the playbooks, and the corrections are listed at the
+  top of `eval-methodology-2026-12.md` with the rule that they win over the sweep text.
+- **New `agent-architect` claims.** 43 checked: 36 confirmed, 4 overstated, 2 mismatched,
+  1 not found. All seven were corrected and are listed at the top of
+  `agent-engineering-landscape-2026-12.md`. The minimal-harness result, the three
+  compaction studies and the turn-cap findings were confirmed against their sources.
+- **Model profiles.** The nine most-used families (Anthropic, OpenAI, Google, xAI,
+  Mistral, Amazon Nova, Meta, DeepSeek, Qwen) were checked on changed lines only: about
+  170 confirmed, 6 passages corrected, and a further set not found on the pages
+  the second pass opened. Those are not shown to be wrong. Each affected profile now
+  opens with a block listing them as unverified (52 claims across the nine files).
+
+**What was not independently checked,** and should be read with that in mind: the other
+sixteen profiles, including the five new ones; the body text of the reference sweeps
+beyond the claims the skills quote; and anything behind a page that returned only a
+title. The research agents' own "Could not source" lists are kept in every reference
+file.
+
+
 ## [0.9.0] — 2026-09-08
 
 A research release. `references/agent-engineering-landscape-2026-09.md` records a

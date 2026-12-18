@@ -2,24 +2,37 @@
 family: xai
 access: api-only
 scope: global
-researched_date: 2026-09-08
+researched_date: 2026-12-18
 ---
 
 # Grok (xAI)
 
-**Detection note.** The documentation site is now branded **"SpaceXAI Docs"** and model pages describe Grok as "SpaceXAI's" model, while the API host (`https://api.x.ai/v1`), console (`console.x.ai`), SDK (`xai_sdk`), and key variable (`XAI_API_KEY`) are unchanged. Detect on the host and the `grok-*` slugs, not the vendor name in prose.
+**Detection note.** The documentation moved: `docs.x.ai/developers/*` now 301-redirects to **`docs.grok.com/developers/*`**, and the current pages show the API base URL as **`https://api.grok.com/v1`** (US regional: `https://us.api.grok.com/v1`). A search-result summary of the regional page still cited `us.api.x.ai`, so the two hostnames conflict across pages; whether `api.x.ai` still resolves was not tested — detect on **both** hosts and the `grok-*` slugs. The `xai_sdk` package and `XAI_API_KEY` were not re-checked. Vendor naming in prose is unstable (the 2026-09-08 pass saw "SpaceXAI"; the regional-endpoint page fetched 2026-12-18 says "SpaceXSI"; the models page names no company) — never detect on the vendor name.
+
+> **Independent check, 2026-12-18.** A second pass re-opened this family's provider pages without being told what to expect. The claims below were not found on the pages it opened. They are not shown to be wrong, but treat each as unverified until confirmed on the provider's own documentation:
+>
+> - Effort levels (`low`/`medium`/`high`/`xhigh`, default `high`); Grok 4.5 and 4.6 cannot disable reasoning; Grok 4.3 accepts `none`
+> - Grok 4.6 knowledge cutoff (2026-02-01) and "no text output limit"
+> - Grok 4.6 "announced 2026-08-12" and "long-running agents" positioning
+> - Old slugs silently redirect to grok-4.3 after the 2026-05-15 retirement
+> - `grok-voice-transcribe-1.0` routes to 2.0 at the same price after its 2026-10-02 end of life
+> - `grok-voice-2.0` is deprecated with no retirement date
+> - Grok 4.7 Fast at 2x rates, only in Grok Build
+> - Chat Completions described as "legacy" / "Deprecated"
 
 ### API surface
 
-- Base URL `https://api.x.ai/v1`. The **Responses API is the recommended surface**. The Chat Completions page opens with a warning that it "is offered as a legacy endpoint. New features will come to the [Responses API] first," and xAI's own comparison table marks Chat Completions "(Deprecated)."
+- Base URL `https://api.x.ai/v1` (2026-09-08) / `https://api.grok.com/v1` (shown on the 2026-12-18 `grok-4.7` page). The **Responses API is the recommended surface**. The Chat Completions page opens with a warning that it "is offered as a legacy endpoint. New features will come to the [Responses API] first," and xAI's own comparison table marks Chat Completions "(Deprecated)."
 - The gap is agentic, not cosmetic. On Chat Completions, xAI documents **no reasoning content returned** and **function calling only** — none of the server-side tools (web search, X search, code execution, remote MCP). **Any agentic Grok system belongs on Responses.**
 - Three client paths: the **OpenAI SDKs pointed at `api.x.ai/v1`** (OpenAI-compatible, including `client.responses.create`), the native `xai_sdk` over **gRPC**, and raw REST. A separate gRPC API is documented, plus a **WebSocket Responses mode** aimed at lower end-to-end latency on tool-heavy agent loops.
-- Also documented: Batch API, deferred completions, mTLS authentication, and `service_tier: "priority"` for per-request scheduling priority.
+- Also documented: Batch API (not every model supports it), deferred completions, mTLS authentication, and `service_tier: "priority"` for per-request scheduling priority.
+- **New request fields:** `safety_identifier` (opaque end-user id, accepted on Chat Completions, Responses, deferred completions, Batch and gRPC; the legacy `user` field is still accepted — September 2026) and a custom-moderation `guidelines` array for text requests on Chat Completions and Responses to govern nsfw, violence and profanity handling (October 2026).
+- **Ramp limits (December 2026):** sudden sharp usage increases on a model can return HTTP 429 with code `slow_down`; back off the caller's own rate rather than treating it as a quota error.
 - **Grok Build** (coding agent — TUI, headless, Agent Client Protocol; skills, plugins, MCP servers, hooks, subagents, sandbox, background tasks) and **Grok Bot** (persistent cloud-computer teammates) are product harnesses over the same models, not additional API surfaces. Treat "we use Grok Build" as a harness decision to audit, the same way Claude Managed Agents or an SDK loop would be.
 
 ### Reasoning state
 
-- `reasoning_effort` (`reasoning.effort` on Responses) accepts `low`, `medium`, `high`, `xhigh`. **It defaults to `high`, and on `grok-4.6` and `grok-4.5` reasoning cannot be disabled.** `grok-4.3` additionally accepts `none`. On models without `xhigh` (`grok-4.5`), `xhigh` is **silently treated as `high`** — no error.
+- `reasoning_effort` (`reasoning.effort` on Responses) accepts `low`, `medium`, `high`, `xhigh`. **It defaults to `high`, and on `grok-4.6` and `grok-4.5` reasoning cannot be disabled** (`grok-4.7` lists only low–xhigh with `high` default). On Responses, `reasoning.encrypted_content` is now **always returned** for Grok reasoning models (4.7 release note); adding it to `include` is still recommended, and reasoning items should be passed back unchanged. The 2026-12-18 models page does not list effort levels per model. `grok-4.3` additionally accepts `none`. On models without `xhigh` (`grok-4.5`), `xhigh` is **silently treated as `high`** — no error.
 - **`presence_penalty`, `frequency_penalty`, and `stop` cannot be used with reasoning models; requests including them return an error.** A cross-provider harness that sets stop sequences generically hard-fails on Grok.
 - Reasoning content is **encrypted by xAI** and returned only on request — `include: ["reasoning.encrypted_content"]` (Responses) or `use_encrypted_content=True` (xAI SDK / gRPC). You pass it back to carry reasoning into a later request. This is also the documented way to preserve **agentic tool-calling state** when the stateful path is unavailable.
 - The stateful path is `previous_response_id`, and **responses are stored server-side for 30 days**. xAI's own instruction: to continue a conversation after 30 days, store the response history and the encrypted thinking content locally and pass them in a new request body. **A long-lived agent built on `previous_response_id` alone has a 30-day cliff.**
@@ -45,7 +58,7 @@ researched_date: 2026-09-08
 
 ### Context behavior
 
-- 500K on `grok-4.6` / `grok-4.5`; 1M on the `grok-4.3` and `grok-4.20` lines; 256K on `grok-build-0.1`.
+- 500K on `grok-4.7` / `grok-4.6` / `grok-4.5`; 1M on the `grok-4.3` and `grok-4.20` lines. (`grok-build-0.1`, 256K in the earlier pass, is end-of-life — see Retired.) The 200K long-context pricing threshold is confirmed for every listed text model on the 2026-12-18 models page.
 - **Long-context pricing steps up at a 200K prompt-token threshold and is then billed at the higher rate for every token in the request** — a cost cliff, not a ramp. A long agent loop that drifts past the threshold roughly doubles unit cost with no signal.
 - **Prompt caching is automatic**, but xAI "highly recommend[s]" setting `prompt_cache_key` (Responses) or the `x-grok-conv-id` header (Chat Completions), because it routes a conversation's requests to the same server; without it "you often pay full input price on a cache-cold server."
 - **Context Compaction** (`POST /v1/responses/compact`) returns a single opaque `compaction` item (`encrypted_content`, `object: "response.compaction"`, `usage.dropped_message_count`) standing in for the whole prior conversation. Rules: treat the blob as opaque, never parse or hand-merge it; **use the compaction item as the head of the next request and append new turns after it, never before**; one compaction per call; re-compaction is allowed; and **compaction cannot rescue a request already over the limit** — it shrinks a conversation that still fits. The xAI SDK exposes in-place `chat.compact()`.
@@ -66,12 +79,12 @@ researched_date: 2026-09-08
 - Every API response carries an **`x-zero-data-retention` header** (`"true"`/`"false"`), so ZDR posture is programmatically assertable at runtime. A residency-sensitive harness should assert on it rather than trust a console setting.
 - Compliance: **SOC 2 Type 2**; HIPAA BAA via a questionnaire at `x.ai/legal/baa`; `trust.x.ai` is NDA-gated. The Voice and Imagine overview pages additionally claim HIPAA eligibility, GDPR compliance, and that audio and generated media are never stored or used for training.
 - **Partner platforms.** **Google Cloud Vertex AI** — partner model via Model Garden (publisher xAI), OpenAI-compatible including the Responses API, publisher-prefixed IDs such as `xai/grok-4.6`; retention governed by Google Cloud Vertex AI policy, not xAI's. **Microsoft Foundry** — Azure-managed endpoints, Microsoft Entra ID / RBAC, serverless or PTU SKUs, billed via Azure Marketplace; **the deployment name you choose becomes the `model` value**, so a Grok deployment can appear in code under a string that contains no `grok` substring at all. The `grok-4.6` page also names Cursor and the OpenRouter, Vercel, and Cloudflare gateways.
-- **Residency is the weakest-documented area of this family.** "EU data residency options" and "regional processing" are claimed on the Voice and Imagine overview pages without naming a single region, and one release note records Grok 4.5 becoming available in the API console for EU users. **No region list, no per-endpoint or per-model residency matrix, and no processing-vs-storage distinction is published on any xAI-owned page.** Do not assert an xAI processing region for any workload; if a residency obligation exists, treat this as an open question for the vendor, not a satisfied requirement.
+- **Residency: a US regional endpoint now exists, but it is narrow.** Per the Regional endpoints page: the **global endpoint guarantees no processing region** (requests may be routed between regions for capacity or reliability); the **US endpoint** (`https://us.api.grok.com/v1`; the Python `xai_sdk` takes the bare host) guarantees US processing of API request handling, inference, safety moderation, and storage of retained request metadata, prompts and outputs. **Outside the US guarantee: Files and Collections, server-side tools (web search, X search, code execution — may process outside the US), and the network path.** The US endpoint serves **only `grok-4.7` and `grok-4.6`** (other models, including `grok-latest`, return 404), has **no image or video generation**, costs **10% more** than global (including cached and long-context rates), shares API keys with the global endpoint, and gives no cross-endpoint prompt-cache hits (keep a conversation on one endpoint and set `prompt_cache_key`). ZDR is team-level and applies on either endpoint. xAI itself says a regional endpoint is not a comprehensive data-residency guarantee and to contact sales for contractual requirements. A search-result summary also mentioned an enterprise "US-only data residency" statement and no BYOK support; that was not on a page opened. **No EU or other regional endpoint was found.** The Voice/Imagine "EU data residency options" claims from the earlier pass were not re-checked.
 - **No self-hosting path is documented.** There is no local-deployment page, no vLLM/SGLang parser flag, and no chat-template guidance. Treat Grok as **API-only**.
 
 ### Known production failure modes
 
-- **A pinned retired slug that still works.** After the 2026-05-15 retirement the old slugs continue to resolve and are silently redirected to `grok-4.3` at a reasoning effort xAI chose. A `grok-3` or `grok-4-fast-reasoning` string in config looks healthy while running a different model at different cost and behavior. Grep for retired slugs and treat a working integration as a finding, not as evidence of health.
+- **A pinned retired slug that still works — usually.** After the 2026-05-15 retirement the old slugs continue to resolve and are silently redirected to `grok-4.3` at a reasoning effort xAI chose. The same redirect mechanic applied to the Nov 2026 `grok-imagine-image-quality` / `-pro` retirement (now served as `grok-imagine-image-2.0-low`) and the `grok-voice-transcribe-1.0` end of life (routed to `2.0`). **`grok-build-0.1` is the exception: it reached end of life on 2026-11-19 and "is no longer served on the API"** — a hard failure, not a redirect. A `grok-3` or `grok-4-fast-reasoning` string in config looks healthy while running a different model at different cost and behavior. Grep for retired slugs and treat a working integration as a finding, not as evidence of health.
 - **Agentic work left on Chat Completions**, losing reasoning content and every server-side tool, usually because the integration predates the Responses migration.
 - **`previous_response_id` as the only conversation store**, with no local copy of history plus encrypted reasoning — silently fine until the 30-day boundary or a ZDR change.
 - **ZDR enabled on a team whose agent loop depends on stored state**, breaking Files, Collections, Batch, deferred completions, and the stateful Responses path at once.
@@ -83,6 +96,8 @@ researched_date: 2026-09-08
 - **Remote MCP wired without `allowed_tools`**, injecting a server's full tool catalog — including write-capable tools — into every request's context.
 - **A schema past the enforced constraint limits** (`maxLength` > 2,048, `maxItems` > 256, `maxProperties` > 64) trusted as guaranteed when conformance has quietly fallen back to model behavior.
 - **Cost drift across the 200K prompt-token threshold** in a long agent loop, re-pricing the entire request.
+- **A residency claim resting on the US regional endpoint** while the workload also uses Files, Collections, or server-side tools (outside the guarantee), a model other than `grok-4.7` / `grok-4.6` (404), or image/video generation (global only).
+- **Prompt-cache misses from mixing the global and US endpoints** inside one conversation.
 
 ### Harness requirements
 
@@ -93,7 +108,8 @@ researched_date: 2026-09-08
 - Capture `tool_calls` **and** `server_side_tool_usage`, and record explicitly that server-side tool outputs are unavailable, so the trace's known blind spot is documented rather than discovered during an incident.
 - Filter remote MCP surfaces with `allowed_tools`; never attach a server without one.
 - Reach for **Context Compaction** on long loops, and treat the returned compaction item as the immutable head of the next request.
-- Assert on the `x-zero-data-retention` response header if retention posture is a requirement.
+- Assert on the `x-zero-data-retention` response header if retention posture is a requirement. For US processing, use the US regional endpoint, restrict to `grok-4.7`/`grok-4.6`, and keep server-side tools and Files/Collections out of scope or disclosed as exceptions.
+- Handle `slow_down` 429s by reducing the caller's own request ramp.
 - Pin dated model slugs (`<modelname>-<date>`) where behavioral stability matters; `<modelname>` and `<modelname>-latest` move.
 - Validate structured output downstream whenever a schema exceeds the documented enforcement thresholds.
 
@@ -105,19 +121,24 @@ researched_date: 2026-09-08
 | 2026-05-15, 12:00 PM PT | `grok-4-1-fast-non-reasoning`, `grok-4-fast-non-reasoning`, `grok-3` | `grok-4.3` with **`none`** reasoning effort |
 | 2026-05-15, 12:00 PM PT | `grok-code-fast-1` | `grok-build-0.1` |
 | 2026-05-15, 12:00 PM PT | `grok-imagine-image-pro` | `grok-imagine-image-quality` |
-| 2026-11-02 | `grok-imagine-image-quality` | `grok-imagine-image-2.0` with `quality` set to `low` |
-| deprecated, no date given | `grok-voice-think-fast-1.0` | `grok-voice-think-fast-2.0` |
+| 2026-11-02 (release note: now served; `grok-imagine-image-pro` also routed) | `grok-imagine-image-quality`, `grok-imagine-image-pro` | `grok-imagine-image-2.0-low` (lower per-image price; gRPC responses report the new model name) |
+| 2026-10-02 | `grok-voice-transcribe-1.0` | routed to `grok-voice-transcribe-2.0` at the same price |
+| 2026-10 (deprecated, no retirement date) | `grok-voice-2.0` | `grok-voice-3.0` or `grok-voice-latest` (the alias now points to 3.0 and upgrades sessions automatically) |
+| 2026-11-19 | `grok-build-0.1` — **end of life, no longer served** | no replacement named on the release-notes entry (`grok-4.7` is Grok Build's default model) |
+| not re-verified | `grok-voice-think-fast-1.0` / `-2.0` | the 2026-12-18 models page lists no `think-fast` IDs; treat those slugs as unverified |
 
 **The mechanic matters more than the list.** xAI documents that retired slugs "continue to resolve, so you do not need to change your code to avoid breakage" — requests are redirected to the replacement at a reasoning effort xAI selects, and billed at the replacement's price. This is the opposite of the loud failure most families produce on a retired ID, and it is why a retired slug in config is a finding even when production is green.
 
 ### Version-specific notes
 
-- **`grok-4.6`** — 500K context, knowledge cutoff 2026-02-01, text + image in / text out, **no text output limit**, reasoning `low`/`medium`/`high` (default) / `xhigh`. Announced 2026-08-12 and explicitly positioned for "long-running agents," with self-testing and verification behavior called out. The default model of Grok Build. xAI's recommendation for code and chat. Cost tier: $$$.
+- **`grok-4.7`** — released September 2026 (release note; no day given): 500K context, knowledge cutoff May 2026, text + image in / text out, no text output limit, reasoning `low`/`medium`/`high` (default)/`xhigh`, tools: function calling, web search, X search, code execution; $2 input / $0.50 cached / $6 output per 1M tokens under 200K prompt tokens ($4 / $1 / $12 above); US regional endpoint available (+10%). Grok Build's default model. **Grok 4.7 Fast** is the same model on faster infrastructure at 2x token rates (1.5x long-context), available only inside Grok Build — not on the public API. Cost tier: $$$.
+- **`grok-4.6`** — 500K context, knowledge cutoff 2026-02-01, text + image in / text out, **no text output limit**, reasoning `low`/`medium`/`high` (default) / `xhigh`. Announced 2026-08-12 and explicitly positioned for "long-running agents," with self-testing and verification behavior called out. No longer Grok Build's default (that is now `grok-4.7`); still on the US regional endpoint. Cost tier: $$$.
 - **`grok-4.5`** — 500K context, same shape, no `xhigh` (requests asking for it get `high`). Cost tier: $$$.
 - **`grok-4.3`** — 1M context, the only current text model that accepts `none` reasoning effort, and the redirect target for the May 2026 retirements. Cost tier: $$.
 - **`grok-4.20-0309-reasoning` / `-non-reasoning`** — 1M context, dated slugs, split by reasoning mode rather than by an effort parameter. Cost tier: $$.
 - **`grok-4.20-multi-agent-0309`** — 1M context, **beta** (xAI warns the interface may include breaking changes). A leader agent synthesizes 4 or 16 sub-agents; only the leader's tool calls and final response are returned unless `use_encrypted_content` is set. Every sub-agent token and tool call is billed. Multi-turn works via `previous_response_id`. Cost tier: $$$ and highly variable — a single request can cost many times a single-agent one.
-- **`grok-build-0.1`** — 256K context, trained for agentic coding, the replacement for `grok-code-fast-1`. Reasoning-effort support is not documented. Cost tier: $$.
+- **`grok-build-0.1`** — **end of life 2026-11-19, no longer served.** It had been the replacement for `grok-code-fast-1`; a config naming either slug should be treated as broken (the `grok-code-fast-1` redirect was not re-verified).
+- **Voice and Imagine (current IDs, 2026-12-18 models page):** `grok-voice-3.0` (speech-to-speech; `grok-voice-latest` alias), Speech to Text default `grok-voice-transcribe-2.0`, Text to Speech (no model ID listed), `grok-imagine-image` ($0.02/image), `grok-imagine-image-2.0` ($0.04, recommended), `grok-imagine-video` ($0.05/s), `grok-imagine-video-1.5` ($0.08/s, recommended), `grok-imagine-video-1.5-lite` ($0.02/s).
 - **Aliasing:** `<modelname>` → latest stable, `<modelname>-latest` → newest including new features, `<modelname>-<date>` → pinned. Only the dated form is stable.
 
 ### Re-evaluate when
@@ -129,11 +150,17 @@ researched_date: 2026-09-08
 - Introducing Context Compaction, or crossing the 200K prompt-token pricing threshold in normal operation.
 - Adding Voice (speech-to-speech, TTS, STT) or Imagine surfaces, which bring the Multimodal Architecture dimension into scope.
 - Moving to Google Cloud Vertex AI or Microsoft Foundry, where retention, IDs, and lifecycle are governed by the cloud provider rather than xAI.
-- Any xAI retirement announcement — because the failure mode is a silent redirect, not an error.
+- Any xAI retirement announcement — because the failure mode is usually a silent redirect, not an error (`grok-build-0.1` was a hard end of life).
+- A US-processing requirement, or moving traffic to or from the regional endpoint.
+- Pinning `grok-voice-latest` or other moving aliases (sessions upgrade automatically).
 
 ### Primary sources
 
-- [Models](https://docs.x.ai/developers/models)
+- [Models](https://docs.grok.com/developers/models)
+- [Release notes](https://docs.grok.com/developers/release-notes)
+- [Grok 4.7](https://docs.grok.com/developers/grok-4-7)
+- [Regional endpoints](https://docs.grok.com/developers/advanced-api-usage/regions)
+- [Models (old docs.x.ai URL, redirects)](https://docs.x.ai/developers/models)
 - [Grok 4.6](https://docs.x.ai/developers/grok-4-6)
 - [Grok 4.6 announcement](https://x.ai/news/grok-4-6)
 - [Reasoning](https://docs.x.ai/developers/model-capabilities/text/reasoning)
@@ -157,9 +184,9 @@ researched_date: 2026-09-08
 
 ### Sourcing gap carried forward
 
-- **Data-residency regions are not publicly documented as of 2026-09-08.** "EU data residency options" and "regional processing" appear on the Voice and Imagine overview pages with no region named; there is no residency or regions page, and `trust.x.ai` is NDA-gated. Do not assert an xAI processing region.
-- **Max output tokens are not publicly documented as of 2026-09-08** for any text model except `grok-4.6` ("No text output limit").
-- **Knowledge cutoffs are not publicly documented as of 2026-09-08** for any text model except `grok-4.6` (2026-02-01).
-- **No self-hosting or open-weights path is documented on `docs.x.ai`** — no local-deployment page, parser flags, or chat template. Treat Grok as API-only and do not import a self-hosting story from a third party.
-- **`grok-build-0.1`'s reasoning-effort support is not publicly documented as of 2026-09-08.**
-- Day-level release dates are unavailable except for Grok 4.6 (2026-08-12); the release-notes page is month-grained. Rate limits and per-model detail pages were not fetched.
+- **2026-12-18 pass:** only the models page, release notes, the `grok-4.7` page and the Regional endpoints page were opened (on `docs.grok.com`, the redirect target of `docs.x.ai`). Reasoning, tool, structured-output, compaction, MCP, ZDR/security-FAQ and voice/imagine pages were **not re-fetched**; the release notes list no entries for tools, ZDR, compaction or MCP in Sept–Dec 2026, so those sections are carried forward from 2026-09-08 unchanged.
+- **Hostname conflict:** pages opened say `api.grok.com` / `us.api.grok.com`; a search-result summary of the regional and security FAQ pages cited `us.api.x.ai`. Not resolved.
+- **Release-note dates** are month-grained; `grok-4.7`'s exact release day is not given.
+- **Max output tokens** for text models other than `grok-4.6` / `grok-4.7` ("No text output limit") and knowledge cutoffs other than `grok-4.6` (2026-02-01) / `grok-4.7` (May 2026) are not documented.
+- **No EU or other regional processing endpoint** was found; the US endpoint's coverage is as described in Deployment & residency.
+- **No self-hosting or open-weights path** was documented as of 2026-09-08 and none surfaced in 2026-12-18 pages — treat Grok as API-only.
