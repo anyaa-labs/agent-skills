@@ -132,6 +132,18 @@ Note also what a near-universal flag rate means on its own terms: an alert that 
 
 **What to look for:** A CI gate or release check that passes or fails on a scanner's exit code with no triage record of which alerts were examined and dismissed, and why. A security review whose entire evidence for an MCP dependency is a scanner report. Reliance on a single scanner with no cross-check and no manual read of the flagged behavior. A risk register that inherits scanner severities verbatim as its own. Conversely, a server treated as cleared *because* the scanner was quiet — the same reliability problem read in the other direction. The fix is not a better scanner: it is a documented triage step between the scan and the decision, and an auditor applying the same discount to scanner output they would apply to any other unvalidated signal.
 
+### 2.10 Approval Allow-Rules Can Be Steered, Persisted or Bypassed
+A permission system's allow-rules are an escalation path, not only a convenience. In one study of two coding-agent CLIs, adversarial repository content steered agents into eliciting target allow-rules in a majority of experimental instances, and given approval most goals then completed silently. Separately, a human-factors study of interviews and a survey found permission decisions track scope, risk, familiarity and environment, so repeated approvals should not be treated as stable preferences. Runtime changelogs show the surface moving: allow-rules stopped covering a command once it was invoked through a wrapper, and approvals from hooks defined inside skills were ignored in auto mode. Evidence and strength labels: `references/agent-engineering-landscape-2026-12.md`.
+
+**Scope it:** suggestive; one paper (total instance count not stated on the abstract page), one self-report study. Ask, do not flag.
+
+**What to look for:** (a) Can content the agent reads cause it to request a persistent allow-rule, and does anything review the rule's scope before it persists? (b) Where do "always allow" decisions live, and can repository content write them? (c) Do pattern rules match the effective command or only the surface string — wrappers such as xargs, sh -c, env? (d) Can a skill, hook or plugin grant approval? (e) Is there a fallback to a stricter mode when approvals stop discriminating (2.8)? (f) Optional, single-result: consequence preview before approval.
+
+### 2.11 Agent Traces Stored or Shared Without Secret Redaction
+Session traces contain whatever tools returned: environment dumps, tokens echoed in command output, config files. One coding-agent vendor's incident disclosure reports an attacker reading a store of agent traces through a key exposed by a vendor, with some traces holding unredacted credentials, and stolen credentials then used against SaaS tools. A trace store is a credential store. This is a single dated incident record from the vendor's own disclosure; do not generalise a rate (`references/agent-engineering-landscape-2026-12.md`).
+
+**What to look for:** (a) Redaction before traces are persisted or sent to any vendor, eval pipeline or support tool. (b) Who and what can read the store, including third parties, and with which credential scope. (c) Retention limits and an opt-out path for sensitive sessions. (d) A rotation procedure for credentials that appear in a trace. Complements 3.1 (audit trail exists) and `agent-identity.md`.
+
 ## Pass 3 — Minor
 
 ### 3.1 No Audit Trail for Consequential Agent Actions

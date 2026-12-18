@@ -10,8 +10,8 @@ test('package and skill versions match the planned release', () => {
   const pkg = JSON.parse(read('package.json'));
   const skill = read('agent-architect/SKILL.md');
 
-  assert.equal(pkg.version, '0.9.0');
-  assert.match(skill, /^version: 0\.9\.0$/m);
+  assert.equal(pkg.version, '0.10.0');
+  assert.match(skill, /^version: 0\.10\.0$/m);
 });
 
 test('every "N-dimension" claim in SKILL agrees with the dimension count', () => {
@@ -74,8 +74,8 @@ test('SKILL description claims the same cognitive pattern count the section actu
 
   assert.equal(
     actualCount,
-    38,
-    `Expected 38 cognitive patterns (29 existing + 9 new) but the Cognitive Patterns section lists ${actualCount}`,
+    41,
+    `Expected 41 cognitive patterns (38 existing + 3 new) but the Cognitive Patterns section lists ${actualCount}`,
   );
 });
 

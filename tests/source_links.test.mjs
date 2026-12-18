@@ -12,6 +12,8 @@ test('new reference files contain source sections with external links', () => {
     'agent-architect/references/multimodal-agents.md',
     'agent-architect/references/model-runtime-contracts.md',
     'agent-architect/references/agent-engineering-landscape-2026-09.md',
+    'agent-architect/references/agent-engineering-landscape-2026-12.md',
+    'agent-architect/references/model-training-2026-12.md',
   ];
 
   for (const filePath of referenceFiles) {

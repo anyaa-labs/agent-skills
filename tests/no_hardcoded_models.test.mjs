@@ -64,6 +64,13 @@ const MODEL_VERSION_PATTERNS = [
     families: ['regional-other'],
     re: /\b(jais|allam|sea-lion|hyperclova|hcx|solar|k2-think|k2-horizon)[- ]?[a-z]?[0-9]/i,
   },
+  // --- added on the 2026-12 sweep ---
+  // `Hy3` is short enough to need the digit; `hunyuan` has no ordinary English use.
+  { name: 'tencent-hunyuan-version', families: ['tencent-hunyuan'], re: /\b(hunyuan\b|hy[- ]?[0-9]|hy-mt)/i },
+  { name: 'xiaomi-mimo-version', families: ['xiaomi-mimo'], re: /\bmimo\b/i },
+  { name: 'liquid-lfm-version', families: ['liquid'], re: /\blfm[- ]?[0-9]/i },
+  { name: 'baidu-ernie-version', families: ['baidu-ernie'], re: /\bernie\b/i },
+  { name: 'bytedance-doubao-version', families: ['bytedance-doubao'], re: /\b(doubao|dola-seed)\b/i },
   // --- perishable non-name facts ---
   { name: 'context-limit-claim', re: /~?\s?\d{2,3}\s?-\s?\d{2,3}K\b/ },
   { name: 'context-ceiling-claim', re: /beyond\s+~?\d+K/i },
@@ -141,6 +148,40 @@ test('checklists contain no un-annotated model-version strings', () => {
     [],
     `Model-version facts belong in agent-architect/model-profiles/<family>.md, not in checklists.\n` +
       `If a mention is genuinely generic, append '<!-- model-ref-ok: reason -->' to the line.\n\n` +
+      violations.join('\n'),
+  );
+});
+
+// eval-architect's playbooks get the model-NAME half of the guard only. A playbook
+// is a method document that cites dated sources by design, so the dated-fact and
+// context-window patterns (which exist to keep perishable model facts out of
+// agent-architect's checklists) would flag every citation. A model name is
+// different: "validate the judge" must not quietly become "validate the judge the
+// way it worked for one named model", so a name is legal only on a line that says
+// why it is there.
+const PLAYBOOK_DIR = path.join(root, 'eval-architect/playbooks');
+
+test('eval-architect playbooks contain no un-annotated model-version strings', () => {
+  const namePatterns = MODEL_VERSION_PATTERNS.filter(({ families }) => families);
+  const violations = [];
+
+  for (const file of fs.readdirSync(PLAYBOOK_DIR).filter((f) => f.endsWith('.md'))) {
+    const lines = fs.readFileSync(path.join(PLAYBOOK_DIR, file), 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      if (ALLOW_MARKER.test(line)) return;
+      for (const { name, re } of namePatterns) {
+        if (re.test(line)) {
+          violations.push(`${file}:${i + 1} [${name}] ${line.trim().slice(0, 100)}`);
+          break;
+        }
+      }
+    });
+  }
+
+  assert.deepEqual(
+    violations,
+    [],
+    `A playbook line that names a model version must say why with '<!-- model-ref-ok: reason -->'.\n\n` +
       violations.join('\n'),
   );
 });

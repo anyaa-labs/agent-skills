@@ -16,6 +16,16 @@ if [ $STATUS -eq 0 ]; then
   echo "UPGRADE_SUCCESS"
   NEW_VERSION=$(grep '"version"' "$REPO_DIR/package.json" 2>/dev/null | head -1 | sed 's/.*"version"[^"]*"\([^"]*\)".*/\1/')
   echo "NEW_VERSION=$NEW_VERSION"
+  # A release can add a skill directory. `setup` is the only thing that links
+  # skills into the agent's skills folders, and it is idempotent, so re-run it
+  # after every successful pull. Without this an upgrade delivers a new skill's
+  # files but never registers it.
+  if SETUP_OUTPUT=$(bash "$REPO_DIR/setup" 2>&1); then
+    echo "SKILLS_REGISTERED=$(printf '%s\n' "$SETUP_OUTPUT" | sed -n 's/^  ✓ \///p' | paste -sd, -)"
+  else
+    echo "SETUP_FAILED"
+    echo "$SETUP_OUTPUT"
+  fi
 else
   echo "UPGRADE_FAILED"
   echo "$OUTPUT"
