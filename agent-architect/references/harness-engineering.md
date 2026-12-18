@@ -4,7 +4,7 @@ This reference supports `checklists/harness-architecture.md` and DESIGN mode whe
 
 ## Core Thesis
 
-A production agent is the model plus the harness. The harness owns execution boundaries, state, context assembly, tool availability, approvals, observability, budget enforcement, and recovery. A model upgrade can improve planning or tool use, but it does not remove the need for explicit state ownership or execution containment.
+A production agent is the model plus the harness, and the harness has two layers that age differently. The **safety-and-state layer** — execution boundaries, permissions, sandboxing and scoped credentials, budgets and spend ceilings, durable run state and replay policy, state ownership, traces, approval boundaries for irreversible actions, and independent verification — does not compensate for model weakness. The December 2026 sweep found no in-window report of removing any of it for a stronger model, and its incidents and failure reports cluster here. The **workflow layer** — planning scaffolds, forced reflection, step recipes, emphatic prompt rules, mandatory delegation, hand-built context resets, static injected context — is a bet about what the current model cannot do. That bet expires, and the one direct comparison found expires in both directions: a minimal-workflow harness beat first-party harnesses on frontier-tier models and lost to them on lower-tier ones (single paper, suggestive). The defensible position is therefore neither 'harness engineering matters less' nor 'the harness is essential': keep the safety-and-state layer regardless of model, and give every workflow component a re-test date on the model actually deployed. A model upgrade can improve planning or tool use; it does not remove the need for explicit state ownership or execution containment.
 
 ## Runtime Boundary Patterns
 
@@ -42,3 +42,7 @@ Harness evals must score complete traces, not only final text. Measure task succ
 - [Anthropic advisor tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool)
 - [MCP tools specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
 - [MCP authorization specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
+- [Freehand: minimal harness versus first-party harnesses (arXiv)](https://arxiv.org/abs/2612.02442)
+- [Cursor improved token efficiency](https://cursor.com/blog/improved-token-efficiency)
+- [Anthropic harnessing Claude's intelligence](https://claude.com/resources/articles/harnessing-claudes-intelligence)
+- [Factory frontier harness](https://factory.com/news/frontier-harness)

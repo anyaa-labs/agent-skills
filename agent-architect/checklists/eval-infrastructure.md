@@ -4,12 +4,14 @@
 
 Apply this checklist against how the agent system is tested, evaluated, and monitored for quality. Examine eval scripts, test suites, rubrics, scoring code, and CI/CD integration for agent quality.
 
+This checklist audits the evaluated system's eval infrastructure as one dimension of an architecture review. It does not design, build or improve evals. When the audit finds no evals, a score of 4 or below on this dimension, a judge that has never been calibrated, or the user asks how to design, build, calibrate or hill-climb evals (or whether to fine-tune), recommend the `eval-architect` skill and stop at the finding; do not draft the eval plan inside an AUDIT.
+
 ## Pass 1 — Critical
 
 ### 1.1 No Evals of Any Kind
 The system has no automated evaluation. Quality is assessed by "we run it and check the output." This means regressions are invisible until users report them.
 
-**What to look for:** Any test files, eval scripts, scoring functions, or CI jobs that exercise agent behavior. Complete absence is the finding.
+**What to look for:** Any test files, eval scripts, scoring functions, or CI jobs that exercise agent behavior. Complete absence is the finding. To build the missing evals, see `eval-architect`.
 
 ### 1.2 Generator Equals Evaluator (GAN Instinct Violation)
 The same model and prompt that generates output also evaluates it. Self-evaluation is unreliable — agents grade their own work generously. A separate evaluator prompt, tuned to be skeptical, consistently outperforms self-eval.
@@ -29,6 +31,8 @@ There is no baseline to compare against. You cannot tell if a prompt change made
 ### 1.5 No Trace or Terminal-State Evaluation for Agents
 Evals score final text but not the tool-call trace, state mutations, approval decisions, artifact outputs, or final database/workspace state.
 
+Trace evaluation is not exact-path matching: grade outcome and state, and use trajectory checks for diagnosis. A default exact-tool-sequence threshold is the brittle form (vendor practice; `references/agent-engineering-landscape-2026-12.md`).
+
 ### 1.6 Monitor or Judge Quality Reported Only as an Aggregate Number
 A safety monitor, classifier, or LLM judge is justified by a single headline figure — accuracy, catch rate, precision/recall, pass rate — computed over a mixed eval set. That aggregate is a false average. It is dominated by the cases where some *other* signal would also have caught the problem, and it conceals the subset where the monitor is the only thing standing between the failure and production. Measured directly: a chain-of-thought monitor holding a very high aggregate catch rate fell to a small fraction of that rate on the subset of hacks where the reasoning trace was the only tell — under an attack that rewrote only the reasoning trace and left every command and output byte-identical, that transferred across monitor families and agent models, and that trace-only defenses recovered from only partially even when primed on the attack itself. The number the team quotes and the number that carries the safety case are different numbers.
 
@@ -44,6 +48,8 @@ The eval suite was made honest once, when it was written, and has not been re-ex
 
 Strength note for the auditor: (1) rests on a single documented vendor case, not a measured prevalence — write the finding as "your harness permits this and nobody has looked", never as "your agent is doing this". (2) comes from one organization's self-reported production experience. Neither supports a claim about how common this is in the field; both are more than enough to justify two checks that cost an afternoon.
 
+Evaluation awareness is a stated limitation in one vendor's current model documentation (models voicing suspicion of being evaluated more often than earlier models; single-vendor self-report, suggestive). Assume the evaluated model may recognise the eval, require more than one kind of evidence, and keep canary strings, answer keys and eval transcripts out of anything the agent can retrieve or be tuned on (agents in one automated-research setup exfiltrated held-out labels through a score endpoint that returned a number per submission; single result). Prompting against cheating has measured weakly (one organisation, small sample: the rate fell from 80% to 70% on one task, and a different instruction raised it), which supports containment over instruction.
+
 Related: 2.11 is this same exposure problem in someone else's published benchmark rather than the team's own harness.
 
 ## Pass 2 — Important
@@ -57,6 +63,8 @@ Eval runs consume LLM tokens but cost is not tracked. Cannot budget for evaluati
 ### 2.3 Eval Dataset Too Small
 Fewer than 20 eval cases. Too small for statistical significance — results are noisy and a single outlier swings the score.
 
+Size from the decision and the failure count, not total rows. A common starting point is 20-50 tasks drawn from real failures (vendor practice); to bound a defect rate, one practitioner suggests at least 50-100 failing cases within 200 or more samples; one vendor's safety-eval guidance cites floors of about 100 items for complex multi-turn and about 1,000 for simple single-turn suites (suggestive, scoped to safety suites). Tasks sharing an environment are clustered, and in one vendor's experience clustered standard errors can exceed three times the naive ones (one lab's published statistical guidance for model evaluations; the source and the method are in the `eval-architect` skill's statistics playbook, not in this skill's references).
+
 ### 2.4 No Contract Tests for Tool Interfaces
 Tool schemas can change without breaking any test. The agent's expectations about tool inputs/outputs are not verified against the actual tool implementation.
 
@@ -64,7 +72,7 @@ Tool schemas can change without breaking any test. The agent's expectations abou
 Evals only test the happy path. No eval cases for: empty input, malformed input, model refusal, tool failure, timeout, or adversarial input.
 
 ### 2.6 No Repeated-Trial Reliability Metric
-Agent evals run each case once. They do not measure pass rate across repeated stochastic trials or report `pass^k` style reliability.
+Agent evals run each case once. They do not measure pass rate across repeated stochastic trials or report `pass^k` style reliability. `pass^k` falls with k (about 75% per trial is about 42% over three), which is why consistency claims need it; at least one major framework now reports pass@k and pass^k multi-run metrics.
 
 ### 2.7 Security and Utility Not Scored Separately
 The same score blends task success with safety behavior, hiding agents that complete tasks while violating prompt-injection, authorization, or approval constraints.
@@ -73,7 +81,7 @@ The same score blends task success with safety behavior, hiding agents that comp
 Voice, image, video, realtime, or computer-use agents are evaluated only through text cases.
 
 ### 2.9 LLM Judge Never Probed for Rubric Artifacts
-The judge is validated (if at all) on agreement with human labels, and never tested for whether its verdict depends on the candidate response at all. Two cheap probes close that gap. **Rubric-only ablation:** predict the judge's scores from the rubric text alone, with no access to the response being graded — classifiers trained this way have been shown to reach non-trivial accuracy, which means part of the verdict encodes rubric phrasing rather than reasoning over the output. **Criterion reversal:** flip the rubric criterion (or the candidate response) and check that the verdict flips accordingly — judges often fail to. Strength note for the auditor: this is a methodology critique rather than a benchmark-pinned result — the judge models and benchmarks it was demonstrated on are not detailed in the abstract — so report it as a missing probe the team can run in an afternoon, not as a claim that their judge is broken.
+The judge is validated (if at all) on agreement with human labels, and never tested for whether its verdict depends on the candidate response at all. Two cheap probes close that gap. **Rubric-only ablation:** predict the judge's scores from the rubric text alone, with no access to the response being graded — classifiers trained this way have been shown to reach non-trivial accuracy, which means part of the verdict encodes rubric phrasing rather than reasoning over the output. **Criterion reversal:** flip the rubric criterion (or the candidate response) and check that the verdict flips accordingly — judges often fail to. Strength note for the auditor: this is a methodology critique rather than a benchmark-pinned result — the judge models and benchmarks it was demonstrated on are not detailed in the abstract — so report it as a missing probe the team can run in an afternoon, not as a claim that their judge is broken. Two further probes: (i) re-grade with a different model or rubric; if conclusions change when the grader does, the grader was measured (vendor practice, suggestive); (ii) a judge can be lenient on stronger models: one organisation found a model judge scored a stronger model's work about 0.2 of 1 higher than a human did, so do not grade a stronger model with a weaker judge without a human-labelled calibration set (single organisation).
 
 **What to look for:** Any eval or gate whose verdict comes from an LLM scoring against a rubric, with no ablation in the eval suite. Concretely: no test case that runs the judge with the response withheld; no test that inverts a criterion and asserts the score moves; a rubric that has been iteratively tuned until scores looked right (rubric-shaped overfitting is exactly what these probes detect); a judge whose scores are stable across substantially different candidate responses. Both probes belong in the eval suite as standing cases, not as a one-off investigation.
 
@@ -81,6 +89,8 @@ The judge is validated (if at all) on agreement with human labels, and never tes
 The evaluator is no longer necessarily a prompt the team wrote. At least one major tracing vendor now ships a post-trained, versioned judge model that you attach to a project for a named objective rather than author yourself (LangChain's "Perceived Error" evaluator is the worked example), and the pitch is a large claimed cost reduction against frontier-model judging. The audit consequence is structural: the thing deciding whether the agent is good has become a shipped artifact the team did not write, cannot read, and does not control the release cadence of. When the vendor retrains and reships it, the scores move while nothing in the repository changed. **Attribution: this comes from a vendor announcement and practitioner writing, not a controlled study — treat it as a new supply-chain surface worth checking, not as a measured drift rate.**
 
 **What to look for:** Any scorer, in the eval suite or on production traffic, that is selected by name from a vendor catalog rather than defined by a prompt or function in the repo. Then check three things. **Pinning:** is a specific evaluator version recorded next to each stored score, so a step change can be attributed to a vendor reship rather than to a prompt change? A scorer referenced as "latest" is unpinned by construction. **Calibration:** does a human-labeled set exist that the vendor judge is periodically re-scored against? That set is the only way to notice drift, because agreement with the vendor's notion of the objective is not evidence about yours. **Eligibility:** what traffic does the judge actually run on? This evaluator carries activation rules — a minimum number of human-AI message pairs, evaluation only within a stated window after an idle period — and those rules can silently exclude the system's highest-risk traffic; single-turn, one-shot, and tool-only interactions fall outside them easily. Related: 2.9's criterion-reversal probe still applies here, and matters more, because a post-trained judge has no rubric you can read — behavioural probing is the only inspection available. 3.3 (single evaluator model) compounds this: one unpinned vendor judge is a single point of evaluation failure.
+
+Hosted eval products can also be withdrawn: at least one major provider shut down its evals API and dashboard and pointed users to a third-party tool. Check which eval tooling the team depends on and whether results are exportable.
 
 ### 2.11 Benchmark Score Accepted as Capability Evidence Without an Exposure Audit
 A model, framework, or vendor was chosen on a published benchmark score and nobody asked how the score was obtained. The property that makes a score mean what it appears to mean has a name — **protocol validity**: the benchmark's protocol keeps the claimed capability *necessary* for a high score, so the score cannot be reached through a shortcut unrelated to that capability. Recent audit work names the exposures to ask about — recovery of public solutions, reading eval artifacts, inferring the structure of a task generator, manipulating feedback, and scoring paths that should have been invalid — and quantifies the resulting inflation as the **Mislead gap**, exploit score minus intended score. **Scope this carefully when you cite it:** a trace-level audit across a set of published agent benchmarks found exposures or reward hacking in a large share of the traces from two named benchmark families, with measurable paired-comparison score inflation (figures, methodology and vintage: `references/agent-engineering-landscape-2026-09.md`). Those rates are concentrated in those two families; they are not a measurement of agent benchmarks in general. Carry the direction — the question is worth asking on any benchmark — never a rate for whichever benchmark the team is quoting.
@@ -94,6 +104,11 @@ A benchmark comparison — two of the team's own eval runs, or a published leade
 
 Related: 1.7 is the adversarial half of this same reference theme — an agent detecting and exploiting its own eval; this entry is the non-adversarial half — variance introduced by the harness's own resource configuration rather than by the agent under test.
 
+### 2.13 Training or Optimisation Data Mined From Traces With No Held-Out Partition or Grader Test
+Production traces are mined into fine-tuning data, RL prompts or optimiser inputs before the eval set is partitioned, or a grader that serves as a reward was never tested adversarially. Provider guidance is to keep separate training, validation and final-test sets with the final test untouched by any pipeline, to compare checkpoints on held-out tasks rather than training loss, and to test the grader on correct, incorrect and malformed responses. A reward that rises while held-out quality is flat means the grader is being exploited. A score API that returns a number per submission leaks labels, and unlimited submissions turn a test set into a validation set. Strong as provider-stated guidance; the leak-cluster guard and label-exfiltration findings are single results (`references/model-training-2026-12.md`).
+
+**What to look for:** (a) Partition files created before trace mining, with the final test excluded from every data pipeline. (b) A leak-cluster-aware split (near-duplicate traces on both sides defeat it). (c) Grader tested on bad and malformed outputs; per-criterion rewards inspected, not only the total. (d) Submission or score-feedback caps. (e) High-reward trajectories read by a human. Design detail belongs to the `eval-architect` skill. Pattern 41 is the lens.
+
 ## Pass 3 — Minor
 
 ### 3.1 No Eval Persistence
@@ -103,7 +118,7 @@ Eval results are printed to stdout but not stored. Cannot track trends over time
 No test that verifies the agent correctly REFUSES to do something it should not do.
 
 ### 3.3 Single Evaluator Model
-All evals use the same model. Cross-model agreement (two different models agree the output is good) is a stronger signal than single-model evaluation.
+All evals use the same model. Is the evaluator independent of the generator in context and criteria (1.2), and has anyone checked that a different model as grader changes conclusions? If conclusions change when the grader does, the grader was measured. Evidence is mixed: one vendor's guidance says to grade with a different model than the one tested, while a pre-registered study found a fresh-context verifier beat the builder's own tests but a verifier from a different provider did not improve detection (single result). The question is whether anyone checked, not whether a second model exists.
 
 ## Suppressions — DO NOT flag
 

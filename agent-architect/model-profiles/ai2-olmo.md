@@ -2,12 +2,12 @@
 family: ai2-olmo
 access: open-weight
 scope: global
-researched_date: 2026-09-08
+researched_date: 2026-12-18
 ---
 
 # OLMo (Ai2)
 
-**Detection note.** OLMo appears under at least four different strings for the same weights: the HuggingFace repo (`allenai/Olmo-3.1-32B-Instruct`), OpenRouter (`allenai/olmo-3-32b-think`), Parasail (`Olmo-3-32B-Think`), and Cirrascale/Ai2 Endpoints (`OLMo-2-0325-32B-Instruct`). Grep for `olmo` case-insensitively **and** for the base URLs `openrouter.ai`, `ai2endpoints.cirrascale.ai`, `api.parasail.io`, and a local `vllm serve`. **Do not confuse OLMo with Ai2's Molmo (multimodal) or OLMoASR (speech)** — different families, not covered by this profile.
+**Detection note.** OLMo appears under at least four different strings for the same weights: the HuggingFace repo (`allenai/Olmo-3.1-32B-Instruct`), OpenRouter (`allenai/olmo-3-32b-think`), Parasail (`Olmo-3-32B-Think`), and Cirrascale/Ai2 Endpoints (`OLMo-2-0325-32B-Instruct`). Grep for `olmo` case-insensitively **and** for the base URLs `openrouter.ai`, `ai2endpoints.cirrascale.ai`, `api.parasail.io`, and a local `vllm serve`. **Do not confuse OLMo with Ai2's Molmo (multimodal; Molmo 3 4B/8B and MolmoWeb 2 released December 2026), OLMoASR (speech), DR Tulu 2 (4B deep-research agent, 2026-12-01) or Olmicro (small base models, 2026-11-30)** — different families, not covered by this profile.
 
 ### API surface
 
@@ -41,7 +41,7 @@ vllm serve allenai/Olmo-3-7B-Instruct --enable-auto-tool-choice --tool-call-pars
 
 - **Without `--tool-call-parser olmo3`, tool calls will not parse.** Tool definitions use the standard OpenAI `tools` array schema.
 - **Ai2 explicitly documents MCP:** "Olmo-3-Instruct models are also optimized for use with MCP servers," with a worked OpenAI Agents SDK + `MCPServerStdio` + `mcp-server-fetch` example routed through LiteLLM as `hosted_vllm/allenai/Olmo-3-7B-Instruct`. For an open-weights family this is unusually concrete — most publish no MCP guidance at all.
-- **Tool calling is documented for Instruct only.** The Think 32B model card mentions no tool calling. **Do not assume a Think checkpoint can drive a tool loop** — if an agent needs both reasoning depth and tools, that is a two-model design decision, not a parameter.
+- **Tool calling is documented for Instruct only.** The Think 32B model card mentions no tool calling. The Olmo 3 blog calls Instruct's function calling "strong" while its own BFCL table puts Olmo 3 Instruct 7B at 49.8 against 60.2 for Qwen 3 8B, and the Olmo 3.1 Instruct 32B note ("chat, tool use, and multi-turn dialogue") gives no tool-use benchmark — validate tool-call reliability on your own tasks. The `Olmo-3.1-32B-Instruct` HF card (re-opened 2026-12-18) mentions no tool-call parser flag; the `olmo3` parser guidance rests on the Ai2 docs. **Do not assume a Think checkpoint can drive a tool loop** — if an agent needs both reasoning depth and tools, that is a two-model design decision, not a parameter.
 - **Gaps:** parallel tool calls and tool-ID semantics are **not publicly documented as of 2026-09-08**.
 
 ### Modality support
@@ -93,7 +93,7 @@ vllm serve allenai/Olmo-3-7B-Instruct --enable-auto-tool-choice --tool-call-pars
 
 ### Retired / migration targets
 
-- **No deprecation policy and no retirement notices exist.**
+- **No deprecation policy and no retirement notices exist** (re-checked 2026-12-18: Ai2's "Latest releases" docs page still names Olmo 3 (November 2025) as latest, and the `allenai.org/olmo` page lists only Olmo 3 / 3.1 plus Olmicro). Ai2's 2026-12-10 blog post "Training the next Olmo with Google Cloud TPUs" shares early results for a **not-yet-released** next Olmo; no Olmo 3.2 or Olmo 4 exists on the pages reached.
 - The release-notes page documents the lineage — Olmo Feb 2024 → Olmo 7B April 2024 → Olmo July 2024 → OlmoE Sept 2024 → Olmo 2 Nov 2024 → Olmo 2 32B Mar 2025 → Olmo 2 1B May 2025 — and a naming-convention change (`model name, version, parameters, month-year`; "Olmo v1.7 is now Olmo April 2024"). **It stops at May 2025 and contains no Olmo 3 entries**, so it is itself stale relative to the rest of the site.
 - **The practical migration signal is provider-side, not vendor-side.** Cirrascale's sample still ships `OLMo-2-0325-32B-Instruct` while Parasail and OpenRouter ship Olmo 3 — provider availability lags the model line. Check which generation your provider is actually serving rather than assuming the latest.
 - With no deprecation policy, **profile age and the HuggingFace org are the only staleness signals available**; there will be no vendor notice.
@@ -113,6 +113,7 @@ vllm serve allenai/Olmo-3-7B-Instruct --enable-auto-tool-choice --tool-call-pars
 - Switching between Instruct and Think checkpoints, especially if a tool loop is involved.
 - Pushing context toward the 65K ceiling, given the YaRN extrapolation and the absence of a published degradation curve.
 - Ai2 publishing a first-party inference API, a deprecation policy, or a structured-output path — none exist today.
+- The next Olmo (previewed in Ai2's 2026-12-10 TPU-training post) ships, or Ai2 releases instruct/tool-use variants of the Olmicro hybrids (2026-11-30 release is base models only, 275M–2.7B, 64K context, no license stated on the blog page).
 - Adding Molmo or OLMoASR, which are separate families needing their own profiles.
 
 ### Primary sources
@@ -128,6 +129,8 @@ vllm serve allenai/Olmo-3-7B-Instruct --enable-auto-tool-choice --tool-call-pars
 - [Olmo-3.1-32B-Instruct model card](https://huggingface.co/allenai/Olmo-3.1-32B-Instruct)
 - [Olmo-3.1-32B-Think model card](https://huggingface.co/allenai/Olmo-3.1-32B-Think)
 - [Olmo-3.1-32B-Instruct config.json](https://huggingface.co/allenai/Olmo-3.1-32B-Instruct/raw/main/config.json)
+- [Ai2 blog](https://allenai.org/blog)
+- [Introducing Olmicro](https://allenai.org/blog/olmicro)
 
 ### Sourcing gap carried forward
 
@@ -138,6 +141,8 @@ vllm serve allenai/Olmo-3-7B-Instruct --enable-auto-tool-choice --tool-call-pars
 - **No deprecation policy exists**, and the release-notes page itself stops at May 2025 with no Olmo 3 entries.
 - **Retention and residency for the three third-party serving providers are not documented by Ai2** — trace them at the provider.
 - **Refresh warning for the next research pass — read this before re-verifying anything above.** The live docs host is **`docs.allenai.org`** (`allenai.org/documentation` 302-redirects there), **not** `docs.allen.ai` — and `docs.allenai.org` is a **client-rendered SPA**. A plain fetch of any subpage, including `.md` variants and `llms-full.txt`, returns the site's intro shell rather than the page content. Five of the sources above required a real browser to read.
+
+  **2026-12-18 update:** a plain WebFetch of `docs.allenai.org/quick_start/apis` and `docs.allenai.org/latest-releases` returned real page text this time, and the three-provider table above matched exactly (OpenRouter `allenai/olmo-3-32b-think`, Cirrascale `OLMo-2-0325-32B-Instruct`, Parasail `Olmo-3-32B-Think`). The deployment guides, `vllm serve` tool-parser page, `config.json` and the "unrestricted commercial use" wording were not re-opened this pass; `allenai.org/blog/olmo3` and the Olmo-3.1-32B-Instruct HF card were (Apache 2.0 confirmed; the card states no context window).
 
   This matters more here than for any other family in this set, because OLMo's *most operational* claims are the SPA-dependent ones. Specifically, these rest on pages a plain fetch cannot read:
 
